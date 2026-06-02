@@ -44,8 +44,8 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<String> login(@RequestBody LoginRequest request) {
-        String message = authService.login(request);
-        return ResponseEntity.ok(message);
+    public ResponseEntity<Object> login(@RequestBody LoginRequest request) {
+        Object response = authService.login(request);
+        return ResponseEntity.ok(response);
     }
 }

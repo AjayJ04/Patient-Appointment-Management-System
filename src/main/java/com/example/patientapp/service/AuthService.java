@@ -4,12 +4,19 @@ import com.example.patientapp.dto.LoginRequest;
 import com.example.patientapp.dto.RegisterRequest;
 import com.example.patientapp.model.Admin;
 import com.example.patientapp.model.Doctor;
+import com.example.patientapp.model.Logs;
 import com.example.patientapp.model.Patient;
 import com.example.patientapp.model.Role;
 import com.example.patientapp.repository.AdminRepository;
 import com.example.patientapp.repository.DoctorRepository;
+import com.example.patientapp.repository.LogsRepository;
 import com.example.patientapp.repository.PatientRepository;
+import java.util.Map;
+import jakarta.transaction.Transactional;
+
 import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -22,28 +29,41 @@ public class AuthService {
     private final DoctorRepository doctorRepository;
     private final AdminRepository adminRepository;
     private final PasswordEncoder passwordEncoder;
+    private final LogsRepository logsRepository;
     
     public AuthService(PatientRepository patientRepository,
                        DoctorRepository doctorRepository,
                        AdminRepository adminRepository,
-                       PasswordEncoder passwordEncoder) {
+                       PasswordEncoder passwordEncoder,
+                       LogsRepository logsRepository) {
         this.patientRepository = patientRepository;
         this.doctorRepository = doctorRepository;
         this.adminRepository = adminRepository;
         this.passwordEncoder = passwordEncoder;
+        this.logsRepository=logsRepository;
     }
 
     // — Register —
-
+    @Transactional
     public Object register(RegisterRequest req) {
         if (req.getRole() == null) {
             throw new RuntimeException("role is required: PATIENT, DOCTOR, or ADMIN");
         }
-        return switch (req.getRole()) {
+        Object result = switch (req.getRole()) {
             case PATIENT -> registerPatient(req);
             case DOCTOR  -> registerDoctor(req);
             case ADMIN   -> registerAdmin(req);
         };
+        logsRepository.save(
+            new Logs(
+                "Account Register",
+                req.getEmail(),
+                req.getRole().name(),
+                null,
+                LocalDateTime.now()
+            )
+        );
+        return result;
     }
 
     private Patient registerPatient(RegisterRequest req) {
@@ -54,7 +74,7 @@ public class AuthService {
         p.setPhone(req.getPhone());
         p.setAddress(req.getAddress());
         p.setDob(req.getDob());
-        p.setRole(Role.PATIENT);
+        p.setRole(Role.PATIENT);     
         return patientRepository.save(p);
     }
 
@@ -84,12 +104,12 @@ public class AuthService {
 
     // — Login —
 
-    public String login(LoginRequest req) {
+    public Object login(LoginRequest req) {
     	if (req.getRole() == null) {
     	    throw new RuntimeException("role is required: PATIENT, DOCTOR, or ADMIN");
     	}
 
-    	return switch (req.getRole()) {
+    	Object result= switch (req.getRole()) {
 
     	    case PATIENT -> {
     	        Patient p = patientRepository.findByEmail(req.getEmail())
@@ -98,7 +118,14 @@ public class AuthService {
     	        if (!passwordEncoder.matches(req.getPassword(), p.getPassword())) {
     	            throw new RuntimeException("Incorrect password");
     	        }
-    	        yield "Login successful. Welcome, " + p.getName() + " [PATIENT]";
+
+				yield Map.of(
+				                "name", p.getName(),
+				                "id",p.getPatientId(),
+				                "email", p.getEmail(),
+				                "role", "PATIENT"
+				            );
+
     	    }
 
     	    case DOCTOR -> {
@@ -108,7 +135,14 @@ public class AuthService {
     	        if (!passwordEncoder.matches(req.getPassword(), d.getPassword())) {
     	            throw new RuntimeException("Incorrect password");
     	        }
-    	        yield "Login successful. Welcome, Dr. " + d.getName() + " [DOCTOR]";
+
+				yield Map.of(
+				                "name", d.getName(),
+				                "id",d.getDoctorId(),
+				                "email", d.getEmail(),
+				                "role", "DOCTOR"
+				            );
+
     	    }
 
     	    case ADMIN -> {
@@ -118,9 +152,28 @@ public class AuthService {
     	        if (!passwordEncoder.matches(req.getPassword(), a.getPassword())) {
     	            throw new RuntimeException("Incorrect password");
     	        }
-    	        yield "Login successful. Welcome, " + a.getName() + " [ADMIN]";
+
+				yield Map.of(
+				                "name", a.getName(),
+				                "id",a.getAdminId(),
+				                "email", a.getEmail(),
+				                "role", "ADMIN"
+				            );
+
     	    }
     	};
+    	
+    	logsRepository.save(
+	            new Logs(
+	                    "Logged In",
+	                    req.getEmail(),
+	                    req.getRole().name(),
+	                    null,
+	                    LocalDateTime.now()
+	            )
+	);
+    	
+    	return result;
     }
 
     // — Helper —

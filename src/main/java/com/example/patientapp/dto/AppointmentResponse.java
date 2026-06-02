@@ -27,6 +27,12 @@ public class AppointmentResponse {
     private LocalTime        timeSlot;
     private AppointmentStatus status;
 
+    
+     //Patient 
+
+     private Long patientId;
+
+    
     /**
      * Converts an Appointment entity to this DTO.
      * Called in PatientService — never in the controller.
@@ -39,6 +45,8 @@ public class AppointmentResponse {
         res.setDoctorName(appointment.getDoctor().getName());
         res.setDoctorSpecialization(appointment.getDoctor().getSpecialization());
         res.setDoctorPhone(appointment.getDoctor().getPhone());
+
+        res.setPatientId(appointment.getPatient().getPatientId());
 
         res.setAppointmentDate(appointment.getAppointmentDate());
         res.setTimeSlot(appointment.getTimeSlot());
