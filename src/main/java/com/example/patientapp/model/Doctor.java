@@ -26,7 +26,8 @@ public class Doctor {
     private String name;
 
     private String specialization;
-
+    
+    @Column(nullable = false, unique = true)
     private String email;
 
     private String phone;
@@ -38,4 +39,8 @@ public class Doctor {
 
     @JsonIgnore
     private String password;
+    
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private DoctorStatus status = DoctorStatus.PENDING;   // ✅ NEW FIELD
 }

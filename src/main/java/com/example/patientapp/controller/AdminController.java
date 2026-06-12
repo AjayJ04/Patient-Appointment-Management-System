@@ -14,19 +14,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/**
- * Admin management endpoints.
- * Register / login -> AuthController (/api/auth/...)
- *
- * Full endpoint map:
- * GET    /api/admins                  List all admins
- * GET    /api/admins/patients         List all patients
- * GET    /api/admins/doctors          List all doctors
- * DELETE /api/admins/patients/{id}    Delete a patient (cascades appointments)
- * DELETE /api/admins/doctors/{id}     Delete a doctor (cascades appointments + blocked slots)
- * PUT    /api/admins/{id}             Update own name / job title
- * DELETE /api/admins/{id}             Delete self
- */
+
 @CrossOrigin(origins = "*")
 @RestController
 @RequestMapping("/api/admins")
@@ -72,14 +60,10 @@ public class AdminController {
         return ResponseEntity.ok(adminService.getAllDoctors());
     }
     
-  //this part has to implement after intrime
-    
-//    @PostMapping("/doctors")
-//    public ResponseEntity<Object> createDoctor(@RequestBody RegisterRequest request) {
-//        Object saved = adminService.createDoctor(request);
-//        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
-//    }
-
+    @GetMapping("/pendingdoctors")
+    public ResponseEntity<List<Doctor>> getpendingDoctors() {
+        return ResponseEntity.ok(adminService.getPendingDoctors());
+    }
     
     @DeleteMapping("/doctors/{id}")
     public ResponseEntity<String> deleteDoctor(@PathVariable Long id,@RequestParam String adminEmail) {
@@ -88,18 +72,19 @@ public class AdminController {
                 "Doctor " + id + ", their appointments, and blocked slots have been deleted."
         );
     }
-
-    // ---- Admin self-management ----
-
     
-  //this part has to implement after intrime
+    @PutMapping("/doctors/approve/{id}")
+    public ResponseEntity<?> approveDoctor(@PathVariable Long id) {
+        return ResponseEntity.ok(adminService.approveDoctor(id));
+    }
     
-//    @PostMapping
-//    public ResponseEntity<Object> createAdmin(@RequestBody RegisterRequest request) {
-//        Object saved = adminService.createAdmin(request);
-//        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
-//    } 
+    @PutMapping("/doctors/reject/{id}")
+    public ResponseEntity<?> rejectDoctor(@PathVariable Long id) {
+        return ResponseEntity.ok(adminService.rejectDoctor(id));
+    }
     
+    
+//    Admin
     
     @PutMapping("/{id}")
     public ResponseEntity<Admin> updateAdmin(

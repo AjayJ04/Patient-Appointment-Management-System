@@ -4,6 +4,7 @@ import com.example.patientapp.dto.LoginRequest;
 import com.example.patientapp.dto.RegisterRequest;
 import com.example.patientapp.model.Admin;
 import com.example.patientapp.model.Doctor;
+import com.example.patientapp.model.DoctorStatus;
 import com.example.patientapp.model.Logs;
 import com.example.patientapp.model.Patient;
 import com.example.patientapp.model.Role;
@@ -79,6 +80,12 @@ public class AuthService {
     }
 
     private Doctor registerDoctor(RegisterRequest req) {
+
+        // ✅ Check duplicate email
+        if (doctorRepository.existsByEmail(req.getEmail())) {
+            throw new RuntimeException("Email already registered");
+        }
+
         Doctor d = new Doctor();
         d.setName(req.getName());
         d.setEmail(req.getEmail());
@@ -86,10 +93,12 @@ public class AuthService {
         d.setPhone(req.getPhone());
         d.setSpecialization(req.getSpecialization());
 
-        // Build the JSON string that goes into the availability column
+        // ✅ Availability JSON
         if (req.getStartTime() != null && req.getEndTime() != null) {
             d.setAvailability(buildAvailabilityJson(req.getStartTime(), req.getEndTime()));
         }
+
+        // ✅ Status is already default = PENDING (good design)
         return doctorRepository.save(d);
     }
 
@@ -119,12 +128,7 @@ public class AuthService {
     	            throw new RuntimeException("Incorrect password");
     	        }
 
-				yield Map.of(
-				                "name", p.getName(),
-				                "id",p.getPatientId(),
-				                "email", p.getEmail(),
-				                "role", "PATIENT"
-				            );
+				yield p;
 
     	    }
 
@@ -136,12 +140,14 @@ public class AuthService {
     	            throw new RuntimeException("Incorrect password");
     	        }
 
-				yield Map.of(
-				                "name", d.getName(),
-				                "id",d.getDoctorId(),
-				                "email", d.getEmail(),
-				                "role", "DOCTOR"
-				            );
+
+    	        if (d.getStatus() != DoctorStatus.APPROVED) {
+    	            throw new RuntimeException("Doctor account not approved yet");
+    	        }
+    
+
+    	        
+				yield d;
 
     	    }
 
@@ -153,12 +159,7 @@ public class AuthService {
     	            throw new RuntimeException("Incorrect password");
     	        }
 
-				yield Map.of(
-				                "name", a.getName(),
-				                "id",a.getAdminId(),
-				                "email", a.getEmail(),
-				                "role", "ADMIN"
-				            );
+				yield a;
 
     	    }
     	};
@@ -176,6 +177,23 @@ public class AuthService {
     	return result;
     }
 
+    
+
+	public void logout(String email, String role) {
+	
+	    logsRepository.save(
+	        new Logs(
+	            "Logged Out",
+	            email,
+	            role.toUpperCase(),
+	            null,
+	            LocalDateTime.now()
+	        )
+	    );
+	}
+
+    
+    
     // — Helper —
 
     /**

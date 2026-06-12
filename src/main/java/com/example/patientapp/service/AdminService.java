@@ -4,6 +4,7 @@ import com.example.patientapp.dto.RegisterRequest;
 import com.example.patientapp.dto.UpdateAdminRequest;
 import com.example.patientapp.model.Admin;
 import com.example.patientapp.model.Doctor;
+import com.example.patientapp.model.DoctorStatus;
 import com.example.patientapp.model.Patient;
 import com.example.patientapp.model.Logs;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -87,7 +88,44 @@ public class AdminService {
 
     // — Doctor management —
 
-    public List<Doctor> getAllDoctors() { return doctorRepository.findAll(); }
+    public List<Doctor> getAllDoctors() { return doctorRepository.findByStatus(DoctorStatus.APPROVED); }
+    
+    public List<Doctor> getPendingDoctors() { return doctorRepository.findByStatus(DoctorStatus.PENDING); }
+    
+    public Doctor approveDoctor(Long doctorId) {
+        Doctor doctor = doctorRepository.findById(doctorId)
+                .orElseThrow(() -> new RuntimeException("Doctor not found"));
+
+        doctor.setStatus(DoctorStatus.APPROVED);
+        logsRepository.save(
+	            new Logs(
+	                    "APPROVE_DOCTOR",
+	                    "ADMIN",
+	                    "DOCTOR",
+	                    doctorId,
+	                    LocalDateTime.now()
+	            )
+        );
+        return doctorRepository.save(doctor);
+    }
+    
+    public void rejectDoctor(Long doctorId) {
+        Doctor doctor = doctorRepository.findById(doctorId)
+                .orElseThrow(() -> new RuntimeException("Doctor not found"));
+
+        doctor.setStatus(DoctorStatus.REJECTED);
+        logsRepository.save(
+	            new Logs(
+	                    "REJECT_DOCTOR",
+	                    "ADMIN",
+	                    "DOCTOR",
+	                    doctorId,
+	                    LocalDateTime.now()
+	            )
+        );
+
+        doctorRepository.deleteById(doctorId);
+    }
     
     
     
@@ -164,9 +202,14 @@ public class AdminService {
                         new ResourceNotFoundException("Admin not found: " + adminId)
                 );
     	
-    	if (!adminRepository.existsByEmail(adminEmail)) {
-            throw new UnauthorizedActionException("Authorized Admin not found: " + adminEmail);
-        }
+    	Admin loggedInAdmin = adminRepository.findByEmail(adminEmail)
+    	        .orElseThrow(() ->
+    	                new UnauthorizedActionException("Authorized Admin not found: " + adminEmail)
+    	        );
+
+    	if (!"SUPER_ADMIN".equals(loggedInAdmin.getRole())) {
+    	    throw new UnauthorizedActionException("Only SUPER_ADMIN can update admins");
+    	}
 
         if (request.getName() != null && !request.getName().isBlank()) {
             admin.setName(request.getName());
@@ -198,9 +241,14 @@ public class AdminService {
     	if (!adminRepository.existsById(adminId)) {
             throw new ResourceNotFoundException("Admin not found: " + adminId);
         }
-    	if (!adminRepository.existsByEmail(adminEmail)) {
-            throw new UnauthorizedActionException("Authorized Admin not found: " + adminEmail);
-        }
+    	Admin loggedInAdmin = adminRepository.findByEmail(adminEmail)
+    	        .orElseThrow(() ->
+    	                new UnauthorizedActionException("Authorized Admin not found: " + adminEmail)
+    	        );
+
+    	if (!"SUPER_ADMIN".equals(loggedInAdmin.getRole())) {
+    	    throw new UnauthorizedActionException("Only SUPER_ADMIN can delete admins");
+    	}
 
         adminRepository.deleteById(adminId);
         logsRepository.save(
@@ -213,6 +261,10 @@ public class AdminService {
 	            )
 	);
     }
+    
+    
+    
+    
     
     public static String buildAvailabilityJson(String startTime, String endTime) {
         return "{\"startTime\":\"" + startTime + "\",\"endTime\":\"" + endTime + "\"}";

@@ -3,6 +3,9 @@ package com.example.patientapp.controller;
 import com.example.patientapp.dto.LoginRequest;
 import com.example.patientapp.dto.RegisterRequest;
 import com.example.patientapp.service.AuthService;
+
+import java.util.Map;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -48,4 +51,12 @@ public class AuthController {
         Object response = authService.login(request);
         return ResponseEntity.ok(response);
     }
+    
+
+	@PostMapping("/logout")
+	public ResponseEntity<String> logout(@RequestBody Map<String, String> req) {
+	    authService.logout(req.get("email"), req.get("role"));
+	    return ResponseEntity.ok("Logged out successfully");
+	}
+
 }

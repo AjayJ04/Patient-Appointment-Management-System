@@ -3,6 +3,7 @@ package com.example.patientapp.service;
 import com.example.patientapp.dto.DoctorScheduleResponse;
 import com.example.patientapp.model.BlockedSlot;
 import com.example.patientapp.model.Doctor;
+import com.example.patientapp.model.DoctorStatus;
 import com.example.patientapp.repository.AppointmentRepository;
 import com.example.patientapp.repository.BlockedSlotRepository;
 import com.example.patientapp.repository.DoctorRepository;
@@ -32,7 +33,21 @@ public class DoctorService {
 
     // — List & add —
 
-    public List<Doctor> getAllDoctors() { return doctorRepository.findAll(); }
+    public List<Doctor> getAllDoctors() { return doctorRepository.findByStatus(DoctorStatus.APPROVED); }
+    
+    
+    private Doctor getApprovedDoctor(Long doctorId) {
+        Doctor doctor = doctorRepository.findById(doctorId)
+                .orElseThrow(() -> new RuntimeException("Doctor not found: " + doctorId));
+
+        if (!"APPROVED".equals(doctor.getStatus())) {
+            throw new RuntimeException("Doctor is not approved");
+        }
+
+        return doctor;
+    }
+    
+    
 
     public Doctor addDoctor(Doctor doctor) { return doctorRepository.save(doctor); }
 
@@ -48,8 +63,8 @@ public class DoctorService {
         if (!start.isBefore(end)) {
             throw new RuntimeException("startTime must be before endTime");
         }
-        Doctor doctor = doctorRepository.findById(doctorId)
-                .orElseThrow(() -> new RuntimeException("Doctor not found: " + doctorId));
+        Doctor doctor =getApprovedDoctor(doctorId);
+                
         doctor.setAvailability(buildAvailabilityJson(startTime, endTime));
         return doctorRepository.save(doctor);
     }
@@ -61,10 +76,11 @@ public class DoctorService {
      * Uses DoctorScheduleResponse DTO so only patient name/phone + slot + status
      * are returned - not the full patient entity.
      */
+    
+    
+    
     public List<DoctorScheduleResponse> getTodaySchedule(Long doctorId) {
-        if (!doctorRepository.existsById(doctorId)) {
-            throw new RuntimeException("Doctor not found: " + doctorId);
-        }
+    	getApprovedDoctor(doctorId);
         return appointmentRepository
                 .findByDoctor_DoctorIdAndAppointmentDateOrderByTimeSlotAsc(doctorId, LocalDate.now())
                 .stream()
@@ -77,9 +93,7 @@ public class DoctorService {
      * Useful for a full schedule overview.
      */
     public List<DoctorScheduleResponse> getFullSchedule(Long doctorId) {
-        if (!doctorRepository.existsById(doctorId)) {
-            throw new RuntimeException("Doctor not found: " + doctorId);
-        }
+    	getApprovedDoctor(doctorId);
         return appointmentRepository
                 .findByDoctor_DoctorId(doctorId)
                 .stream()
@@ -98,8 +112,7 @@ public class DoctorService {
      * enforces this at the database level as a safety net).
      */
     public BlockedSlot blockSlot(Long doctorId, LocalDate date, LocalTime timeSlot) {
-        Doctor doctor = doctorRepository.findById(doctorId)
-                .orElseThrow(() -> new RuntimeException("Doctor not found: " + doctorId));
+        Doctor doctor = getApprovedDoctor(doctorId);
 
         
         boolean appointmentExists =
