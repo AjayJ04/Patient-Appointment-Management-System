@@ -82,7 +82,7 @@
           <button class="btn-primary-theme py-2" id="getAppointmentsBtn">
             <i class="fa-solid fa-arrows-rotate me-2"></i>Refresh Today's Appointments
           </button>
-          <a class="btn btn-outline-primary py-2 fw-semibold" id="getPaymentsBtn" href="doctor_payments.html" target="_blank">
+          <a class="btn btn-outline-primary py-2 fw-semibold" id="getPaymentsBtn"  target="_blank">
             <i class="fa-solid fa-credit-card me-2"></i>Get Payment History
           </a>
         </div>
@@ -588,11 +588,18 @@
     setTimeout(() => { alertBox.className = "alert d-none"; }, 4500);
   }
  
-  //document.getElementById("logoutBtn").addEventListener("click", () => {
-  //  alert("Signing out safely...");
-    //localStorage.clear();
-    //window.location.href = "login.html";
-  //});
+  document.getElementById("logoutBtn").addEventListener("click", () => {
+    alert("Signing out safely...");
+	fetch(`http://localhost:8081/api/auth/logout`, {
+	    method: 'POST',
+	    credentials: 'include'
+	  }).finally(() => {
+	    // Purge all old active sessions 
+	    localStorage.clear();
+		console.log("Doctor logout")
+	    window.location.href = 'login.html';
+	  });
+  });
 </script>
 </body>
 </html>

@@ -8,6 +8,7 @@ function getLoggedInUser() {
   return JSON.parse(localStorage.getItem('user'));
 }
 
+
 function requireLogin() {
   if (!getLoggedInUser()) {
     window.location.href = 'login.html';

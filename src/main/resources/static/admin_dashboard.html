@@ -639,7 +639,7 @@
 
     const admin = getLoggedInUser();
     if (!admin) { window.location.href = 'login.html'; }
-
+	console.log(admin)
     const ADMIN_EMAIL = admin.email || '';
 
     document.getElementById('navName').textContent = admin.name || 'Admin';
@@ -947,7 +947,7 @@
                 <td>${formatTimestamp(p.updatedAt)}</td>
                 <td>Dr. ${p.doctorName || '—'}</td>
                 <td>Apt #${p.appointmentId || '—'}</td>
-                <td><strong>₹${p.amount || 0}</strong></td>
+                <td><strong>₹${p.amount/100 || 0}</strong></td>
                 <td>${p.paymentId || '—'}</td>
                 <td>${getPaymentStatusBadge(p.status)}</td>
             </tr>

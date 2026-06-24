@@ -37,7 +37,7 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- ✅ Lombok — ONLY ONCE -->
+        
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
@@ -73,10 +73,9 @@
             <version>2.5.0</version>
         </dependency>
         <dependency>
-            <groupId>org.mindrot</groupId>
-            <artifactId>jbcrypt</artifactId>
-            <version>0.4</version>
-        </dependency>
+		    <groupId>org.springframework.security</groupId>
+		    <artifactId>spring-security-crypto</artifactId>
+		</dependency>
     </dependencies>
 
     <build>

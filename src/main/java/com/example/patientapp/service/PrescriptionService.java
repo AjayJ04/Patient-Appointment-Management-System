@@ -8,14 +8,17 @@ import com.example.patientapp.exception.UnauthorizedActionException;
 import com.example.patientapp.model.Appointment;
 import com.example.patientapp.model.AppointmentStatus;
 import com.example.patientapp.model.Doctor;
+import com.example.patientapp.model.Logs;
 import com.example.patientapp.model.Patient;
 import com.example.patientapp.model.Prescription;
 import com.example.patientapp.model.PrescriptionItem;
 import com.example.patientapp.repository.AppointmentRepository;
 import com.example.patientapp.repository.DoctorRepository;
+import com.example.patientapp.repository.LogsRepository;
 import com.example.patientapp.repository.PatientRepository;
 import com.example.patientapp.repository.PrescriptionRepository;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.Period;
 import java.util.List;
  
@@ -33,6 +36,9 @@ public class PrescriptionService {
  
 	@Autowired
 	private AppointmentRepository appointmentRepository;
+	
+	@Autowired
+	private LogsRepository logsRepository;
  
 	public Prescription addPrescription(Prescription prescription, Long doctorId, Long appointmentId) {
 		Appointment appointment = appointmentRepository.findById(appointmentId)
@@ -67,7 +73,16 @@ public class PrescriptionService {
 		// ✅ AUTO-COMPLETE: Mark appointment as COMPLETED
         appointment.setStatus(AppointmentStatus.COMPLETED);
         appointmentRepository.save(appointment);
-        
+        //for admin
+        logsRepository.save(
+                new Logs(
+                    "PRESCRIPTION_PROVIDED",
+                    "DOCTOR " + doctorId,
+                    "PATIENT",
+                    appointment.getPatient().getPatientId(),
+                    LocalDateTime.now()
+                )
+            );
 		return prescriptionRepository.save(prescription);
 	}
  

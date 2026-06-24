@@ -6,6 +6,7 @@ import com.example.patientapp.model.Appointment;
 import com.example.patientapp.model.AppointmentStatus;
 import com.example.patientapp.model.BlockedSlot;
 import com.example.patientapp.model.Doctor;
+import com.example.patientapp.model.Logs;
 import com.example.patientapp.model.Patient;
 import com.example.patientapp.model.PaymentStatus;
 import com.example.patientapp.repository.AppointmentRepository;
@@ -14,12 +15,13 @@ import com.example.patientapp.repository.DoctorRepository;
 import com.example.patientapp.repository.PatientRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-
+import com.example.patientapp.repository.LogsRepository;
 import org.springframework.transaction.annotation.Transactional;
 
 import org.springframework.stereotype.Service;
 import com.example.patientapp.exception.*;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,15 +36,18 @@ public class AppointmentService {
     private final DoctorRepository doctorRepository;
     private final BlockedSlotRepository blockedSlotRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private final LogsRepository logsRepository;
 
     public AppointmentService(AppointmentRepository appointmentRepository,
                               PatientRepository patientRepository,
                               DoctorRepository doctorRepository,
-                              BlockedSlotRepository blockedSlotRepository) {
+                              BlockedSlotRepository blockedSlotRepository,
+                              LogsRepository logsRepository) {
         this.appointmentRepository = appointmentRepository;
         this.patientRepository = patientRepository;
         this.doctorRepository = doctorRepository;
         this.blockedSlotRepository = blockedSlotRepository;
+        this.logsRepository=logsRepository;
     }
 
     // — Available slots —
@@ -175,6 +180,16 @@ public class AppointmentService {
         appointment.setTimeSlot(req.getTimeSlot());
         appointment.setStatus(AppointmentStatus.PENDING_PAYMENT);
 
+        logsRepository.save(
+                new Logs(
+                    "APPOINTMENT_BOOKED",
+                    "PATIENT " + req.getPatientId(),
+                    "DOCTOR",
+                    req.getDoctorId(),
+                    LocalDateTime.now()
+                )
+            );
+        
         return AppointmentResponse.from(appointmentRepository.save(appointment));
     }
 
